@@ -1,0 +1,10 @@
+{
+  "watch": ["api", "shared"],
+  "ext": "ts,json",
+  "exec": "tsx api/index.ts",
+  "env": {
+    "PORT": "3001",
+    "DATA_DIR": "./data",
+    "NODE_ENV": "development"
+  }
+}
