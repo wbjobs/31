@@ -150,7 +150,14 @@ export const useAppStore = create<AppState>((set, get) => ({
     renderSettings: { ...state.renderSettings, ...settings },
   })),
 
-  setCurrentFrame: (frame) => set({ currentFrame: frame }),
+  setCurrentFrame: (frame) => set((state) => {
+    if (state.currentFrame) {
+      (state.currentFrame.positions as any) = null;
+      (state.currentFrame.colors as any) = null;
+      (state.currentFrame as any) = null;
+    }
+    return { currentFrame: frame };
+  }),
 
   addMetrics: (metrics) => set((state) => {
     const newMetrics = [...state.metrics, metrics];
@@ -210,7 +217,14 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setCameraInfo: (camera) => set({ cameraInfo: camera }),
 
-  setLODResult: (result) => set({ lodResult: result }),
+  setLODResult: (result) => set((state) => {
+    if (state.lodResult) {
+      (state.lodResult.positions as any) = null;
+      (state.lodResult.colors as any) = null;
+      (state.lodResult as any) = null;
+    }
+    return { lodResult: result };
+  }),
 
   setIsOctreeBuilt: (built) => set({ isOctreeBuilt: built }),
 

@@ -37,8 +37,35 @@ function sendResponse(id: number, result: any, success: boolean = true): void {
   ctx.postMessage(message);
 }
 
+function clearCurrentData(): void {
+  if (currentOctree) {
+    function disposeOctreeNode(node: any): void {
+      if (node.pointIndices) {
+        node.pointIndices = null;
+      }
+      if (node.children) {
+        node.children.forEach(disposeOctreeNode);
+        node.children = null;
+      }
+    }
+    disposeOctreeNode(currentOctree.root);
+    (currentOctree as any) = null;
+  }
+  if (currentPositions) {
+    (currentPositions as any) = null;
+  }
+  if (currentColors) {
+    (currentColors as any) = null;
+  }
+  currentOctree = null;
+  currentPositions = null;
+  currentColors = null;
+}
+
 function handleBuildOctree(request: BuildOctreeRequest, id: number): void {
   try {
+    clearCurrentData();
+    
     const buildStart = performance.now();
     const octree = createOctree(
       request.positions,
@@ -107,9 +134,7 @@ ctx.onmessage = (event: MessageEvent) => {
       break;
       
     case 'clear':
-      currentOctree = null;
-      currentPositions = null;
-      currentColors = null;
+      clearCurrentData();
       currentCamera = null;
       break;
       

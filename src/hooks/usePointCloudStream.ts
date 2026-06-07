@@ -100,8 +100,13 @@ export function usePointCloudStream(callbacks: StreamCallbacks = {}) {
     const { frameId, frame } = next;
     const decodeStart = performance.now();
 
+    let decompressed: Uint8Array | null = null;
+    let pointCloud: any = null;
+    let downsampled: any = null;
+    let positions: Float32Array | null = null;
+    let colors: Float32Array | null = null;
+
     try {
-      let decompressed: Uint8Array;
       try {
         decompressed = await decompress(frame.data);
       } catch (e) {
@@ -113,37 +118,45 @@ export function usePointCloudStream(callbacks: StreamCallbacks = {}) {
       decodeTimesRef.current.push(decodeTime);
       if (decodeTimesRef.current.length > 30) decodeTimesRef.current.shift();
 
-      const pointCloud = parsePointCloudData(decompressed, frame.pointCount);
+      pointCloud = parsePointCloudData(decompressed, frame.pointCount);
 
       const downsampleStart = performance.now();
-      const downsampled = downsamplerRef.current.process(
-        new Float32Array(
-          pointCloud.points.buffer,
-          pointCloud.points.byteOffset,
-          pointCloud.points.length
-        ),
-        pointCloud.pointCount
+      const inputPoints = new Float32Array(
+        pointCloud.points.buffer,
+        pointCloud.points.byteOffset,
+        pointCloud.points.length
       );
+      
+      downsampled = downsamplerRef.current.process(inputPoints, pointCloud.pointCount);
       const downsampleTime = performance.now() - downsampleStart;
 
-      const positions = extractPositions(downsampled.points);
-      const colors = extractColors(downsampled.points);
+      (inputPoints as any) = null;
+      
+      positions = extractPositions(downsampled.points);
+      colors = extractColors(downsampled.points);
+      const renderedPointCount = downsampled.count;
+
+      (downsampled.points as any) = null;
+      (downsampled as any) = null;
+      (pointCloud.points as any) = null;
+      (pointCloud as any) = null;
+      (decompressed as any) = null;
 
       const renderStart = performance.now();
       setCurrentFrame({
         positions,
         colors,
-        pointCount: downsampled.count,
+        pointCount: renderedPointCount,
         frameId,
         timestamp: Date.now(),
       });
-      callbacks.onFrame?.(positions, colors, downsampled.count);
+      callbacks.onFrame?.(positions, colors, renderedPointCount);
 
       const renderTime = performance.now() - renderStart;
       renderTimesRef.current.push(renderTime);
       if (renderTimesRef.current.length > 30) renderTimesRef.current.shift();
 
-      incrementReceived(downsampled.count);
+      incrementReceived(renderedPointCount);
       frameCountRef.current++;
       frameCountForStatsRef.current++;
 
@@ -175,7 +188,7 @@ export function usePointCloudStream(callbacks: StreamCallbacks = {}) {
         bitrate: 0,
         bufferLevel: frameDropControllerRef.current.getBufferLevel(),
         receivedPoints: frame.pointCount,
-        renderedPoints: downsampled.count,
+        renderedPoints: renderedPointCount,
         compressionRatio: Math.round(compressionRatio * 100) / 100,
       };
 
@@ -192,6 +205,12 @@ export function usePointCloudStream(callbacks: StreamCallbacks = {}) {
     } catch (error) {
       console.error('Error processing frame:', error);
       incrementDropped();
+      
+      (positions as any) = null;
+      (colors as any) = null;
+      (downsampled as any) = null;
+      (pointCloud as any) = null;
+      (decompressed as any) = null;
     }
 
     processNextFrame(receiveTime);
