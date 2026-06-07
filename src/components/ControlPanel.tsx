@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { 
   Settings, Play, Pause, Square, ChevronRight, ChevronDown,
-  Sliders, Eye, Gauge, Wifi, RefreshCw
+  Sliders, Eye, Gauge, Wifi, RefreshCw, Layers
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore.js';
 import { usePointCloudStream } from '../hooks/usePointCloudStream.js';
@@ -125,6 +125,10 @@ export default function ControlPanel() {
     showControlPanel,
     setShowControlPanel,
     resetStats,
+    lodConfig,
+    setLODConfig,
+    lodEnabled,
+    setLODEnabled,
   } = useAppStore();
 
   const { startStreaming, stopStreaming, sendRequest, updateDownsampleConfig } = usePointCloudStream();
@@ -386,6 +390,72 @@ export default function ControlPanel() {
                   ))}
                 </div>
               </div>
+            </div>
+          </Section>
+
+          <Section title="LOD设置" icon={Layers} defaultOpen={true}>
+            <div className="space-y-4">
+              <ToggleButton
+                label="启用LOD"
+                value={lodEnabled}
+                onChange={setLODEnabled}
+              />
+
+              {lodEnabled && (
+                <>
+                  <SliderControl
+                    label="八叉树最大深度"
+                    value={lodConfig.maxDepth}
+                    onChange={(v) => setLODConfig({ maxDepth: Math.round(v) })}
+                    min={3}
+                    max={10}
+                    step={1}
+                  />
+
+                  <SliderControl
+                    label="最小节点点数"
+                    value={lodConfig.minPointsPerNode}
+                    onChange={(v) => setLODConfig({ minPointsPerNode: Math.round(v) })}
+                    min={10}
+                    max={200}
+                    step={10}
+                  />
+
+                  <SliderControl
+                    label="目标渲染点数"
+                    value={lodConfig.targetPoints}
+                    onChange={(v) => setLODConfig({ targetPoints: Math.round(v) })}
+                    min={10000}
+                    max={100000}
+                    step={5000}
+                  />
+
+                  <SliderControl
+                    label="视野中心偏置"
+                    value={lodConfig.centerBias}
+                    onChange={(v) => setLODConfig({ centerBias: v })}
+                    min={0.5}
+                    max={5}
+                    step={0.1}
+                  />
+
+                  <SliderControl
+                    label="距离影响因子"
+                    value={lodConfig.distanceFactor}
+                    onChange={(v) => setLODConfig({ distanceFactor: v })}
+                    min={0.01}
+                    max={0.5}
+                    step={0.01}
+                  />
+
+                  <div className="bg-gray-800/50 rounded-lg p-3 text-xs text-gray-400 space-y-1">
+                    <p><span className="text-cyan-400">提示:</span></p>
+                    <p>• 增大最大深度可获得更精细的LOD层次</p>
+                    <p>• 增大中心偏置使视野中心更清晰</p>
+                    <p>• 增近距离因子使远处点更少</p>
+                  </div>
+                </>
+              )}
             </div>
           </Section>
 

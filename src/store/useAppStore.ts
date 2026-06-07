@@ -5,9 +5,13 @@ import type {
   ConfigData, 
   RenderSettings,
   DatasetInfo,
-  DownsampleMode
+  DownsampleMode,
+  LODConfig,
+  CameraInfo,
+  LODResult
 } from '@shared/types.js';
 import { DEFAULT_CLIENT_CONFIG } from '../../api/types.js';
+import { DEFAULT_LOD_CONFIG } from '@shared/types.js';
 
 interface PointCloudData {
   positions: Float32Array;
@@ -38,6 +42,13 @@ interface AppState {
   totalFramesReceived: number;
   totalFramesDropped: number;
   
+  lodConfig: LODConfig;
+  cameraInfo: CameraInfo | null;
+  lodResult: LODResult | null;
+  isOctreeBuilt: boolean;
+  octreeBuildTime: number;
+  lodEnabled: boolean;
+  
   setConnection: (status: Partial<ConnectionStatus>) => void;
   setClientId: (id: string | null) => void;
   setDatasets: (datasets: DatasetInfo[]) => void;
@@ -56,6 +67,13 @@ interface AppState {
   incrementDropped: () => void;
   resetStats: () => void;
   reset: () => void;
+  
+  setLODConfig: (config: Partial<LODConfig>) => void;
+  setCameraInfo: (camera: CameraInfo) => void;
+  setLODResult: (result: LODResult | null) => void;
+  setIsOctreeBuilt: (built: boolean) => void;
+  setOctreeBuildTime: (time: number) => void;
+  setLODEnabled: (enabled: boolean) => void;
 }
 
 const initialRenderSettings: RenderSettings = {
@@ -106,6 +124,13 @@ export const useAppStore = create<AppState>((set, get) => ({
   totalPointsReceived: 0,
   totalFramesReceived: 0,
   totalFramesDropped: 0,
+  
+  lodConfig: { ...DEFAULT_LOD_CONFIG },
+  cameraInfo: null,
+  lodResult: null,
+  isOctreeBuilt: false,
+  octreeBuildTime: 0,
+  lodEnabled: true,
 
   setConnection: (status) => set((state) => ({
     connection: { ...state.connection, ...status },
@@ -174,5 +199,22 @@ export const useAppStore = create<AppState>((set, get) => ({
     isPaused: false,
     currentFrame: null,
     streamConfig: { ...DEFAULT_CLIENT_CONFIG },
+    lodResult: null,
+    isOctreeBuilt: false,
+    octreeBuildTime: 0,
   }),
+
+  setLODConfig: (config) => set((state) => ({
+    lodConfig: { ...state.lodConfig, ...config },
+  })),
+
+  setCameraInfo: (camera) => set({ cameraInfo: camera }),
+
+  setLODResult: (result) => set({ lodResult: result }),
+
+  setIsOctreeBuilt: (built) => set({ isOctreeBuilt: built }),
+
+  setOctreeBuildTime: (time) => set({ octreeBuildTime: time }),
+
+  setLODEnabled: (enabled) => set({ lodEnabled: enabled }),
 }));
